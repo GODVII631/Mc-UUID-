@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCAddon UUID Extractor</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<style>
+:root{
+    --primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --primary-solid: #667eea;
+    --success: #10b981;
+    --rp: #06b6d4;
+    --bp: #f59e0b;
+    --bg: #0f172a;
+    --card: #1e293b;
+    --card-hover: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --border: #334155;
+}
+
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body{
+    background: var(--bg);
+    font-family: 'Segoe UI', 'Sarabun', system-ui, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 40px;
+}
+
+.container{
+    max-width: 800px;
+    width: 100%;
+    animation: fadeIn 0.6s ease;
+}
+
+@keyframes fadeIn{
+    from{opacity: 0; transform: translateY(20px);}
+    to{opacity: 1; transform: translateY(0);}
+}
+
+.header{
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.header h1{
+    font-size: 2em;
+    background: var(--primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    font-weight: 800;
+}
+
+.header p{
+    color: var(--text-muted);
+    font-size: 0.95em;
+}
+
+.upload-box{
+    background: var(--card);
+    border: 3px dashed var(--border);
+    border-radius: 20px;
+    padding: 40px 30px;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow: hidden;
+}
+
+.upload-box::before{
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--primary);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.upload-box:hover{
+    border-color: var(--primary-solid);
+    transform: translateY(-4px);
+    box-shadow: 0 20px 40px rgba(102, 126, 234, 0.3);
+}
+
+.upload-box:hover::before{
+    opacity: 0.05;
+}
+
+.upload-icon{
+    font-size: 3em;
+    margin-bottom: 15px;
+    display: block;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float{
+    0%, 100%{transform: translateY(0px);}
+    50%{transform: translateY(-10px);}
+}
+
+.upload-text{
+    font-size: 1.1em;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+    position: relative;
+}
+
+.upload-hint{
+    color: var(--text-muted);
+    font-size: 0.85em;
+    position: relative;
+}
+
+#fileInput{
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.loader{
+    text-align: center;
+    margin: 40px 0;
+    display: none;
+}
+
+.spinner{
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--border);
+    border-top-color: var(--primary-solid);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 15px;
+}
+
+@keyframes spin{
+    to{transform: rotate(360deg);}
+}
+
+.loader-text{
+    color: var(--text-muted);
+    font-size: 1.1em;
+}
+
+.addon-box{
+    background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 25px;
+    animation: slideUp 0.4s ease;
+    border: 1px solid var(--border);
+}
+
+@keyframes slideUp{
+    from{opacity: 0; transform: translateY(20px);}
+    to{opacity: 1; transform: translateY(0);}
+}
+
+.addon-title{
+    font-weight: 700;
+    font-size: 1.1em;
+    margin-bottom: 16px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.addon-title::before{
+    content: '📦';
+    font-size: 1.1em;
+}
+
+.card{
+    background: var(--card);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    border-left: 4px solid var(--border);
+    transition: all 0.3s ease;
+    animation: cardIn 0.4s ease;
+}
+
+@keyframes cardIn{
+    from{opacity: 0; transform: scale(0.95);}
+    to{opacity: 1; transform: scale(1);}
+}
+
+.card:hover{
+    transform: translateX(8px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    background: var(--card-hover);
+}
+
+.border-rp{border-left-color: var(--rp);}
+.border-bp{border-left-color: var(--bp);}
+
+.pack-name-header{
+    font-size: 1.2em;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--border);
+}
+
+.card-header{
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.badge{
+    padding: 8px 18px;
+    border-radius: 25px;
+    font-size: 0.85em;
+    color: #fff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease;
+}
+
+.badge:hover{
+    transform: scale(1.05);
+}
+
+.rp{
+    background: linear-gradient(135deg, var(--rp) 0%, #0891b2 100%);
+}
+
+.bp{
+    background: linear-gradient(135deg, var(--bp) 0%, #ea580c 100%);
+}
+
+.path{
+    font-size: 0.8em;
+    color: var(--text-muted);
+    margin-left: auto;
+    font-family: 'Courier New', monospace;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px 12px;
+    border-radius: 8px;
+}
+
+textarea{
+    width: 100%;
+    height: 100px;
+    resize: vertical;
+    border-radius: 10px;
+    border: 2px solid var(--border);
+    padding: 14px;
+    font-family: 'Courier New', Consolas, monospace;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--text);
+    font-size: 0.85em;
+    transition: all 0.3s ease;
+    line-height: 1.5;
+}
+
+textarea:focus{
+    outline: none;
+    border-color: var(--primary-solid);
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+}
+
+button{
+    margin-top: 10px;
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95em;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    position: relative;
+    overflow: hidden;
+}
+
+button::before{
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    transform: translate(-50%, -50%);
+    transition: width 0.6s, height 0.6s;
+}
+
+button:hover::before{
+    width: 300px;
+    height: 300px;
+}
+
+button:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(102, 126, 234, 0.4);
+}
+
+button:active{
+    transform: translateY(0);
+}
+
+button.copied{
+    background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+    pointer-events: none;
+}
+
+.error-message{
+    color: #ef4444;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    margin-top: 12px;
+}
+
+@media (max-width: 768px){
+    body{
+        padding: 15px;
+        padding-top: 20px;
+    }
+    .header h1{font-size: 1.6em;}
+    .header p{font-size: 0.85em;}
+    .upload-box{padding: 30px 20px;}
+    .upload-icon{font-size: 2.5em;}
+    .upload-text{font-size: 1em;}
+    .upload-hint{font-size: 0.8em;}
+    .addon-box{padding: 16px;}
+    .addon-title{font-size: 1em;}
+    .card{padding: 14px;}
+    textarea{
+        height: 90px;
+        font-size: 0.8em;
+        padding: 12px;
+    }
+    button{
+        padding: 11px;
+        font-size: 0.9em;
+    }
+    .badge{
+        padding: 6px 14px;
+        font-size: 0.75em;
+    }
+    .path{
+        font-size: 0.7em;
+        padding: 4px 8px;
+    }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <div class="header">
+        <h1>⚡ MCAddon UUID Extractor</h1>
+        <p>แยก UUID และข้อมูลจาก Minecraft Addons ได้อย่างง่ายดาย</p>
+    </div>
+
+    <div class="upload-box">
+        <span class="upload-icon">📂</span>
+        <div class="upload-text">คลิกหรือลากไฟล์มาที่นี่</div>
+        <div class="upload-hint">รองรับไฟล์ .mcaddon, .mcpack, .zip (หลายไฟล์พร้อมกัน)</div>
+        <input type="file" id="fileInput" multiple accept=".mcaddon,.mcpack,.zip">
+    </div>
+
+    <div class="loader" id="loader">
+        <div class="spinner"></div>
+        <div class="loader-text">กำลังประมวลผลแอดออน...</div>
+    </div>
+
+    <div id="output"></div>
+</div>
+
+<script>
+const input = document.getElementById("fileInput");
+const output = document.getElementById("output");
+const loader = document.getElementById("loader");
+
+input.addEventListener("change", () => handleFiles(input.files));
+
+// Drag and drop support
+const uploadBox = document.querySelector('.upload-box');
+
+uploadBox.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadBox.style.borderColor = '#667eea';
+    uploadBox.style.transform = 'scale(1.02)';
+});
+
+uploadBox.addEventListener('dragleave', () => {
+    uploadBox.style.borderColor = '';
+    uploadBox.style.transform = '';
+});
+
+uploadBox.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadBox.style.borderColor = '';
+    uploadBox.style.transform = '';
+    handleFiles(e.dataTransfer.files);
+});
+
+async function handleFiles(files) {
+    if (!files.length) return;
+    
+    output.innerHTML = "";
+    loader.style.display = "block";
+
+    for (const file of files) {
+        await processAddon(file);
+    }
+
+    loader.style.display = "none";
+}
+
+async function processAddon(file) {
+    const addonBox = document.createElement("div");
+    addonBox.className = "addon-box";
+
+    const title = document.createElement("div");
+    title.className = "addon-title";
+    title.textContent = file.name;
+    addonBox.appendChild(title);
+
+    try {
+        const zip = await JSZip.loadAsync(file);
+        let found = false;
+
+        // ค้นหาทั้ง manifest.json โดยตรง และใน .mcaddon ที่ซ้อนอยู่
+        const manifests = [];
+        
+        for (const [path, entry] of Object.entries(zip.files)) {
+            // ถ้าเจอ manifest.json โดยตรง
+            if (entry.name.endsWith("manifest.json") && !entry.dir) {
+                manifests.push({path, entry, parentZip: null});
+            }
+            // ถ้าเจอไฟล์ .mcaddon หรือ .mcpack ข้างใน
+            else if ((entry.name.endsWith(".mcaddon") || entry.name.endsWith(".mcpack")) && !entry.dir) {
+                try {
+                    const innerZipData = await entry.async("uint8array");
+                    const innerZip = await JSZip.loadAsync(innerZipData);
+                    
+                    // ค้นหา manifest.json ใน .mcaddon ที่ซ้อนอยู่
+                    for (const [innerPath, innerEntry] of Object.entries(innerZip.files)) {
+                        if (innerEntry.name.endsWith("manifest.json") && !innerEntry.dir) {
+                            manifests.push({
+                                path: `${entry.name} → ${innerPath}`,
+                                entry: innerEntry,
+                                parentZip: entry.name
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.warn("ไม่สามารถอ่านไฟล์ซ้อนได้:", entry.name);
+                }
+            }
+        }
+
+        // เรียงลำดับ RP ขึ้นก่อน BP
+        const sortedManifests = [];
+        for (const manifest of manifests) {
+            const text = await manifest.entry.async("string");
+            const json = JSON.parse(text);
+            
+            if (!json?.header?.uuid) continue;
+
+            let type = "Unknown", sortOrder = 2;
+            if (json.modules?.some(m => m.type === "resources")) {
+                type = "Resource Pack";
+                sortOrder = 0;
+            } else if (json.modules?.some(m => m.type === "data")) {
+                type = "Behavior Pack";
+                sortOrder = 1;
+            }
+
+            sortedManifests.push({
+                ...manifest,
+                json,
+                type,
+                sortOrder
+            });
+        }
+
+        // เรียงตาม sortOrder (RP=0, BP=1)
+        sortedManifests.sort((a, b) => a.sortOrder - b.sortOrder);
+
+        // สร้าง JSON สำหรับคัดลอกทั้งหมด
+        const allResults = sortedManifests.map(m => ({
+            pack_id: m.json.header.uuid,
+            version: m.json.header.version
+        }));
+
+        // เพิ่มปุ่มคัดลอกทั้งหมด ถ้ามีมากกว่า 1 pack
+        if (sortedManifests.length > 1) {
+            const copyAllBtn = document.createElement("button");
+            copyAllBtn.textContent = "📋 คัดลอกทั้งหมด";
+            copyAllBtn.style.marginBottom = "15px";
+            copyAllBtn.onclick = () => {
+                const allText = JSON.stringify(allResults, null, 4);
+                navigator.clipboard.writeText(allText);
+                copyAllBtn.textContent = "✅ คัดลอกทั้งหมดแล้ว";
+                copyAllBtn.classList.add("copied");
+                setTimeout(() => {
+                    copyAllBtn.textContent = "📋 คัดลอกทั้งหมด";
+                    copyAllBtn.classList.remove("copied");
+                }, 2000);
+            };
+            addonBox.appendChild(copyAllBtn);
+        }
+
+        for (const {path, entry, parentZip, json, type, sortOrder} of sortedManifests) {
+            found = true;
+
+            let badge = "", border = "";
+            if (type === "Resource Pack") {
+                badge = "rp";
+                border = "border-rp";
+            } else if (type === "Behavior Pack") {
+                badge = "bp";
+                border = "border-bp";
+            }
+
+            const packName = json.header.name || "Unknown";
+
+            const result = JSON.stringify({
+                pack_id: json.header.uuid,
+                version: json.header.version
+            }, null, 4);
+
+            const card = document.createElement("div");
+            card.className = `card ${border}`;
+            card.innerHTML = `
+                <div class="pack-name-header">${packName}</div>
+                <div class="card-header">
+                    <span class="badge ${badge}">${type}</span>
+                    <span class="path">${entry.name}</span>
+                </div>
+                <textarea readonly>${result}</textarea>
+            `;
+
+            const btn = document.createElement("button");
+            btn.textContent = "📋 คัดลอก JSON";
+            btn.onclick = () => {
+                navigator.clipboard.writeText(result);
+                btn.textContent = "✅ คัดลอกแล้ว";
+                btn.classList.add("copied");
+                setTimeout(() => {
+                    btn.textContent = "📋 คัดลอก JSON";
+                    btn.classList.remove("copied");
+                }, 2000);
+            };
+
+            card.appendChild(btn);
+            addonBox.appendChild(card);
+        }
+
+        if (!found) {
+            const error = document.createElement("div");
+            error.className = "error-message";
+            error.textContent = "❌ ไม่พบไฟล์ manifest.json ในแอดออนนี้";
+            addonBox.appendChild(error);
+        }
+
+    } catch (err) {
+        const error = document.createElement("div");
+        error.className = "error-message";
+        error.textContent = "❌ ไม่สามารถอ่านไฟล์ได้: " + err.message;
+        addonBox.appendChild(error);
+        console.error(err);
+    }
+
+    output.appendChild(addonBox);
+}
+</script>
+</body>
+</html>
